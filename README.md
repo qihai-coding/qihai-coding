@@ -3,6 +3,7 @@
 ## 项目
 
 - **Go StateSync** — Go 与 QUIC 的服务器权威状态同步。运行两个客户端，观察移动确认和断线后接回同一角色。[双客户端演示](https://github.com/qihai-coding/go-statesync#双客户端演示) · [v0.3.0 验收](https://github.com/qihai-coding/go-statesync/blob/main/reports/release-v0.3.0/VALIDATION.md)
+- **Tech Community** — Go 和 Vue 3 技术社区。用 Docker Compose 在本机验证双用户实时聊天、内容通知和资源上传。[一键启动](https://github.com/qihai-coding/tech-community-api#docker-本地开发) · [前端源码](https://github.com/qihai-coding/tech-community-web)
 
 ## 公开活动
 
