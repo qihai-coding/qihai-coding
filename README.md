@@ -1,3 +1,9 @@
+我做 Go 后端、实时通信和联机状态同步，也会把关键链路做成可复现的演示。
+
+## 项目
+
+- **Go StateSync** — Go 与 QUIC 的服务器权威状态同步。运行两个客户端，观察移动确认和断线后接回同一角色。[双客户端演示](https://github.com/qihai-coding/go-statesync#双客户端演示) · [v0.3.0 验收](https://github.com/qihai-coding/go-statesync/blob/main/reports/release-v0.3.0/VALIDATION.md)
+
 ## 公开活动
 
 <picture>
