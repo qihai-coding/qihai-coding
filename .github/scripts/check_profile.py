@@ -13,6 +13,11 @@ GENERATED = tuple(
     for kind in ("stats", "languages", "snake")
     for theme in ("dark", "light")
 )
+SVG_TEXT = "{http://www.w3.org/2000/svg}text"
+CARD_FIELDS = {
+    "stats": {"stars", "commits", "prs", "issues"},
+    "languages": {"lang-name"},
+}
 
 
 def git(root, *args):
@@ -30,8 +35,16 @@ def check(root):
             raise ValueError(f"不是有效的完整矢量图：{name}")
         if re.search(r"something went wrong|could not resolve to a user|API rate limit exceeded", raw, re.I):
             raise ValueError(f"生成器返回了错误卡片：{name}")
-        if "snake" not in name and not "".join(svg.itertext()).strip():
-            raise ValueError(f"统计图片缺少文字：{name}")
+        # 标题、样式或无障碍描述都可能有文字，只检查卡片实际展示的数据。
+        required = CARD_FIELDS.get(path.stem.partition("-")[0])
+        if required:
+            present = {
+                node.get("data-testid") for node in svg.iter(SVG_TEXT)
+                if "".join(node.itertext()).strip()
+            }
+            missing = required - present
+            if missing:
+                raise ValueError(f"{name} 缺少统计字段：{', '.join(sorted(missing))}")
     for path in (root / "assets").rglob("*.svg"):
         ET.parse(path)
     readme = root / "README.md"
@@ -78,19 +91,33 @@ def self_test(root):
         git(repo, "remote", "add", "origin", str(remote))
         git(repo, "push", "--quiet", "origin", "main")
         before = git(remote, "rev-parse", "main")
-        broken = repo / GENERATED[-1]
-        original = broken.read_bytes()
-        broken.write_text("<svg>broken", encoding="utf-8")
-        try:
-            publish(repo)
-        except (ValueError, ET.ParseError):
-            pass
-        else:
-            raise AssertionError("不完整素材不能通过发布检查")
-        assert git(remote, "rev-parse", "main") == before, "失败修改了已发布图片"
-        broken.write_bytes(original)
+
+        def expect_rejected(path, content):
+            original = path.read_bytes()
+            path.write_bytes(content)
+            try:
+                publish(repo)
+            except (ValueError, ET.ParseError):
+                pass
+            else:
+                raise AssertionError(f"不完整素材通过了发布检查：{path.name}")
+            finally:
+                path.write_bytes(original)
+            assert git(remote, "rev-parse", "main") == before, "失败修改了已发布图片"
+
+        snake = repo / GENERATED[-1]
+        expect_rejected(snake, b"<svg>broken")
+        # 保留卡片标题、样式和说明，模拟丢失单项统计或所有语言标签。
+        for name, field in (("stats-dark.svg", "prs"), ("languages-light.svg", "lang-name")):
+            path = repo / "assets/generated" / name
+            svg = ET.parse(path).getroot()
+            for node in svg.iter(SVG_TEXT):
+                if node.get("data-testid") == field:
+                    node.text = "  "
+            expect_rejected(path, ET.tostring(svg, encoding="utf-8"))
+
         assert not publish(repo), "相同素材产生了空提交"
-        with broken.open("a", encoding="utf-8") as stream:
+        with snake.open("a", encoding="utf-8") as stream:
             stream.write("\n<!-- isolated publication check -->\n")
         assert publish(repo), "新素材未发布"
         after = git(remote, "rev-parse", "main")
